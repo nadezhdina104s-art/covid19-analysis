@@ -1,0 +1,37 @@
+# docker-compose.yml - два сервиса
+version: '3.8'
+
+services:
+  # СЕРВИС 1: Ваш автоматический анализ (уже есть)
+  spark-covid-analysis:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    volumes:
+      - ../data:/data:ro
+      - ../results:/results
+    environment:
+      - SPARK_LOCAL_IP=localhost
+    stdin_open: true
+    tty: true
+  
+  # СЕРВИС 2: Jupyter Notebook (НОВЫЙ!)
+  jupyter:
+    image: jupyter/pyspark-notebook:latest  # Готовый образ с PySpark
+    container_name: covid-jupyter  # Имя контейнера (можете изменить)
+    ports:
+      # Левая часть - порт на вашем компьютере
+      # Правая часть - порт внутри контейнера
+      - "8888:8888"  # Jupyter веб-интерфейс
+      - "4040:4040"  # Spark UI (чтобы видеть, как работает Spark)
+    volumes:
+      # Папка notebooks на вашем компьютере → папка work в контейнере
+      - ../notebooks:/home/jovyan/work
+      # Общая папка с данными (та же, что и у анализа)
+      - ../data:/home/jovyan/work/data:ro
+    environment:
+      # Jupyter токен (пароль) - вместо этого можно установить свой пароль
+      - JUPYTER_TOKEN=covid2024
+      # Разрешаем доступ с любого IP (для работы из браузера)
+      - JUPYTER_ENABLE_LAB=yes
+    restart: unless-stopped  # Автоматически перезапускать, если упал
